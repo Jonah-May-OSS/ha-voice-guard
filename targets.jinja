@@ -1,0 +1,5 @@
+HA_TARGETS={% set ns = namespace(rows=[]) -%}
+{% for id in ['climate.example_zone'] -%}
+{% set ns.rows = ns.rows + [dict(name=state_attr(id,'friendly_name'), mode=states(id), current=state_attr(id,'current_temperature'), low=state_attr(id,'target_temp_low'), high=state_attr(id,'target_temp_high'), target=state_attr(id,'temperature'), unit=state_attr(id,'temperature_unit'))] -%}
+{% endfor -%}
+{{ ns.rows | to_json }}

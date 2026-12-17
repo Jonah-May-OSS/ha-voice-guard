@@ -1,0 +1,10 @@
+*.exe
+*.test
+ha-voice-guard
+.env*
+*.json
+*.jsonl
+*.tar
+*.log
+*.key
+*.pem
