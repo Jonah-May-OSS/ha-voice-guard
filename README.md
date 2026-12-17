@@ -33,6 +33,32 @@ curl -fsS http://127.0.0.1:8090/v1/chat/completions \
 Replace `local` with the model alias your server accepts. Health checks only
 test the proxy. The second request also needs the upstream model.
 
+## Kubernetes rollouts
+
+The [Kubernetes example](deploy/kubernetes.yaml) runs two replicas behind
+a ClusterIP service. Build the included Dockerfile, publish the image to
+your registry and replace the placeholder image and `UPSTREAM` in the example.
+Keep the service on a trusted network. The example does not create an ingress.
+
+```sh
+kubectl apply --dry-run=server -f deploy/kubernetes.yaml
+kubectl apply -f deploy/kubernetes.yaml
+kubectl rollout status deployment/ha-voice-guard
+```
+
+The kubelet waits five seconds before sending the stop signal so a terminating
+pod can still serve requests while ingress routes update. This delay counts
+toward the 30-second termination grace period. It adds no per-request wait.
+Use a cluster that supports the native `preStop.sleep` hook. The scratch image
+has no shell. Tune the delay if endpoint changes take longer in your cluster.
+
+Existing pods only gain the hook after replacement. When upgrading from a
+deployment without it, keep the old pods available until traffic has moved
+to ready replacements. To verify the next rollout, send read-only requests
+through the normal HA route before, during and after a rolling restart.
+Compare answers with HA's tool results and check ingress logs or counters
+for new 502s and 504s. The readiness check alone does not exercise that path.
+
 ## Connect a test agent
 
 1. Set the test agent's OpenAI base URL to the proxy's `/v1` URL. Use a host
