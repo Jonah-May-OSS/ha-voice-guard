@@ -279,7 +279,11 @@ func handler(base *url.URL) http.Handler {
 			}
 		}
 		if data := targetReport(req, q, offered); data != "" && constraint == "" {
-			speechOnly(req, report, data)
+			mode := report
+			if name, _ := thermostatQuery(q); name != "" && !sameTarget.MatchString(strings.ReplaceAll(norm(q), "’", "'")) {
+				mode = deviceReport
+			}
+			speechOnly(req, mode, data)
 			offered = nil
 		} else if directive, data := speechContext(req, q, constraint); directive != "" {
 			out.needFailure = directive == unavailable

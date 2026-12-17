@@ -128,3 +128,22 @@ receive authorization headers, prompts, device names and tool results. Use
 only a trusted server. The checks cover specific request shapes and cannot
 enforce permissions for arbitrary tools. Never rely on this proxy as the
 sole control for sensitive actions.
+
+## Voice variety
+
+Each process shuffles small sets of writing directions for social replies,
+jokes, supportive responses and device reports. It uses each direction once
+per cycle and avoids a repeat at the cycle boundary. Different replicas
+shuffle independently. A model can still choose similar words, especially
+when confirming identical facts.
+
+Only the speech-generation pass receives these directions. The model gets
+no tools on that pass. Exact answers, errors, forecast summaries and short
+thermostat follow-ups keep their constrained prompts. No extra model call,
+stored chat history or response cache is needed.
+
+For comparisons, replay the same questions in randomized order and alternate
+the baseline and candidate on the same upstream. Count repeated first two
+words after normalizing case and punctuation, and count identical replies
+separately. Review facts, tone and topic relevance alongside median and p95
+latency. Check tool arguments independently with the isolated corpus.

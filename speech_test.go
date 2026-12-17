@@ -105,7 +105,7 @@ func TestForecastContext(t *testing.T) {
 	}{
 		{"get_weather_forecast", "Rain 90 percent", report, true},
 		{"get_weather_forecast", "Error: service unavailable", unavailable, false},
-		{"intent__HassStartTimer", "Timer started", report, false},
+		{"intent__HassStartTimer", "Timer started", deviceReport, false},
 	} {
 		q := "Do I need an umbrella?"
 		if tc.name != "get_weather_forecast" {
@@ -114,7 +114,7 @@ func TestForecastContext(t *testing.T) {
 		r := testRequest(q)
 		r["messages"] = append(list(r["messages"]), obj{"role": "assistant", "tool_calls": []any{fragment(0, tc.name, "{}")}}, obj{"role": "tool", "name": tc.name, "content": tc.result})
 		mode, data := speechContext(r, q, "")
-		if mode != tc.mode || strings.Contains(data, "recommendation") != tc.recommend || mode == report && !strings.Contains(data, tc.result) {
+		if mode != tc.mode || strings.Contains(data, "recommendation") != tc.recommend || (mode == report || mode == deviceReport) && !strings.Contains(data, tc.result) {
 			t.Fatal(tc.name, mode, data)
 		}
 	}
