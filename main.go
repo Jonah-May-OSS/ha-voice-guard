@@ -266,7 +266,7 @@ func handler(base *url.URL) http.Handler {
 			}
 		}
 		if constraint == "" {
-			for _, resolve := range []func(obj, string, map[string]bool) (obj, string){resolveTimer, resolveLight} {
+			for _, resolve := range []func(obj, string, map[string]bool) (obj, string){resolveTimer, resolveLight, resolveForecast} {
 				call, clarification := resolve(req, q, offered)
 				if call != nil {
 					out.send("", []any{call}, true)

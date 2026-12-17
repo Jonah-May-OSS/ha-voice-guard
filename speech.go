@@ -50,6 +50,9 @@ func speechContext(req obj, q, constraint string) (string, string) {
 			return unavailable, "Request: " + q + "\nOutcome: unavailable. State the failure."
 		}
 		if n == "get_weather_forecast" {
+			if forecastRequest.MatchString(norm(q)) || forecastFollowup.MatchString(norm(q)) {
+				return report, "Requested forecast: " + q + "\nWeather data: " + data + "\nGive the forecast in one short spoken sentence. Include the conditions, high and low with units when available. Never guess missing details."
+			}
 			return report, "User request: " + q + "\nActual outcome: " + data + "\nAnswer the question directly first. If the user is deciding what to do, make a clear recommendation. Include the supporting facts. One or two short spoken sentences."
 		}
 		return report, "User request: " + q + "\nActual outcome: " + data + "\nUsing only the supplied data, answer in a short sentence naming the device or requested facts. Keep numbers and units. Say when something failed. No labels or JSON."

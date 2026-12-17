@@ -56,6 +56,16 @@ test the proxy. The second request also needs the upstream model.
 The included `personality.txt` is embedded at build time. Rebuild after
 editing it. Short task-specific instructions also live in `speech.go`.
 
+## Local forecasts
+
+If the agent offers `get_weather_forecast` with a required `range` enum,
+the guard can propose a direct local lookup for questions like “What's
+the forecast for tomorrow?” A follow-up such as “What about Monday?”
+can reuse the preceding local forecast context when HA includes the tool
+call and matching result in its history. Questions with explicit locations
+or other options continue through the model. The model generates the
+spoken answer from the returned weather data.
+
 ## Testing and privacy
 
 The normal tests use local fixtures. Optional model replays require a
