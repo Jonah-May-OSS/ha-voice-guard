@@ -18,7 +18,7 @@ func toolRound(q, tool, args, data string) []any {
 	}
 }
 func priorLight() []any {
-	return toolRound("Is the kitchen light on?", "homeassistant__GetLiveContext", `{"domain":["light"],"name":"Kitchen Light"}`, `{"result":"Live Context:\n- names: Kitchen Light\n  domain: light\n  state: off\n  areas: Kitchen"}`)
+	return toolRound("Is the kitchen light on?", "homeassistant__GetLiveContext", `{"domain":["light"],"name":"Kitchen Light"}`, `{"result":"Live Context:\n- names: Kitchen Light\n  domain: light\n  state: 'off'\n  areas: Kitchen"}`)
 }
 func withPast(q string, past []any) obj {
 	r := targetRequest(q)
@@ -105,5 +105,28 @@ func TestForecastThread(t *testing.T) {
 	dict(p[2])["content"] = "unavailable"
 	if priorForecast(list(withPast(q, p)["messages"])) {
 		t.Fatal("followed failed lookup")
+	}
+}
+
+func TestLightStateFormats(t *testing.T) {
+	for _, state := range []string{"on", "off", "'on'", "'off'", `"on"`, `"off"`, "'off", "on'", "unknown", "unavailable", "off and on"} {
+		p := priorLight()
+		result := dict(p[2])
+		var data map[string]string
+		if err := json.Unmarshal([]byte(str(result["content"])), &data); err != nil {
+			t.Fatal(err)
+		}
+		data["result"] = strings.Replace(data["result"], "'off'", state, 1)
+		raw, err := json.Marshal(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result["content"] = string(raw)
+		q := "Turn it on."
+		c, _ := resolveReference(withPast(q, p), q, map[string]bool{"intent__HassTurnOn": true})
+		valid := state == "on" || state == "off" || state == "'on'" || state == "'off'" || state == `"on"` || state == `"off"`
+		if (c != nil) != valid {
+			t.Errorf("state %q produced call %v", state, c)
+		}
 	}
 }

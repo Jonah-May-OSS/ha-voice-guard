@@ -89,7 +89,7 @@ func climateReference(history []any, inventory, text string) (string, bool) {
 
 var lightPronoun = regexp.MustCompile(`^(?:(?:can|could|would) you )?(?:please )?(?:turn it (on|off)|turn (on|off) (?:it|that light)|(?:set|dim) it to ([a-z0-9 -]+?)(?:%| percent)|is it (on|off)(?: now)?)(?: please)?$`)
 var relativeSetting = regexp.MustCompile(`^(?:please )?(?:(?:make|set) it [a-z0-9 -]+ degrees? (?:warmer|cooler|higher|lower)|(?:lower|raise) it (?:by )?[a-z0-9 -]+ degrees?)$`)
-var lightResult = regexp.MustCompile(`(?m)^- names: ([^\n]+)\n  domain: light\n  state: (on|off)$`)
+var lightResult = regexp.MustCompile(`(?m)^- names: ([^\n]+)\n  domain: light\n  state: (?:on|off|'on'|'off'|"on"|"off")$`)
 
 func confirmedLight(p pastLookup, inventory string) string {
 	if p.tool != "homeassistant__GetLiveContext" || len(p.args) != 2 || len(list(p.args["domain"])) != 1 || list(p.args["domain"])[0] != "light" {
