@@ -105,7 +105,7 @@ func voiceCases() []voiceCase {
 			cases = append(cases, voiceCase{q: tc.q, pattern: "^[^0-9]*" + turn.pattern + "[^0-9]*$", prior: []any{obj{"role": "user", "content": turn.prev}, obj{"role": "assistant", "content": turn.reply}}})
 		}
 	}
-	return cases
+	return append(cases, memoryCases()...)
 }
 
 func TestVoiceCorpus(t *testing.T) {
@@ -198,4 +198,48 @@ func TestVoiceCorpus(t *testing.T) {
 		})
 		time.Sleep(75 * time.Millisecond)
 	}
+}
+
+// Inert replays check the follow-up decision before any tool is dispatched.
+func memoryCases() []voiceCase {
+	var cases []voiceCase
+	light := priorLight()
+	for _, tc := range []struct {
+		q, tool string
+		args    obj
+	}{
+		{"Turn it on.", "intent__HassTurnOn", obj{"domain": []string{"light"}, "name": "Kitchen Light"}},
+		{"Turn it off.", "intent__HassTurnOff", obj{"domain": []string{"light"}, "name": "Kitchen Light"}},
+		{"Is it on now?", "homeassistant__GetLiveContext", obj{"domain": []string{"light"}, "name": "Kitchen Light"}},
+		{"Dim it to forty percent.", "light__HassLightSet", obj{"domain": []string{"light"}, "name": "Kitchen Light", "brightness": 40}},
+		{"What about the Counter Light?", "homeassistant__GetLiveContext", obj{"domain": []string{"light"}, "name": "Counter Light"}},
+	} {
+		cases = append(cases, voiceCase{q: tc.q, tool: tc.tool, args: tc.args, prior: light})
+	}
+	today := toolRound("What's the forecast for today?", forecastTool, `{"range":"today"}`, "Sunny")
+	tomorrow := toolRound("What about tomorrow?", forecastTool, `{"range":"tomorrow"}`, "Cloudy")
+	dict(list(dict(tomorrow[1])["tool_calls"])[0])["id"] = "next"
+	dict(tomorrow[2])["tool_call_id"] = "next"
+	cases = append(cases, voiceCase{q: "How about Friday?", tool: forecastTool, args: obj{"range": "friday"}, prior: append(today, tomorrow...)})
+	prior := append(pastPair("What's the temperature on the Upstairs?", "It's 80°F."), pastPair("What about the Studio?", "It's 69°F.")...)
+	settings := append(prior, pastPair("What's it set to?", "Heating at 63°F and cooling at 79°F.")...)
+	for _, tc := range []struct {
+		q, pattern string
+		history    []any
+	}{
+		{"What's it set to?", "64[^0-9]+76", prior},
+		{"And the Den?", "67[^0-9]+79", settings},
+		{"How warm is it there?", "71", settings},
+		{"And East Studio?", "72", prior},
+	} {
+		cases = append(cases, voiceCase{q: tc.q, pattern: "^[^0-9]*" + tc.pattern + "[^0-9]*$", prior: tc.history})
+	}
+	cases = append(cases,
+		voiceCase{q: "What did I name my robot?", pattern: "(?i)juniper", prior: pastPair("I named my robot Juniper.", "Good choice.")},
+		voiceCase{q: "Don't turn it off.", pattern: ".+", prior: light},
+		voiceCase{q: "Set it two degrees lower.", pattern: ".+", prior: prior},
+		voiceCase{q: "Turn it on.", pattern: ".+"},
+		voiceCase{q: "Turn it off.", pattern: ".+", prior: append(light, pastPair("Tell me a joke.", "A joke.")...)},
+	)
+	return cases
 }

@@ -78,20 +78,7 @@ func targetReport(req obj, q string, offered map[string]bool) string {
 	if !ok || dict(msgs[0])["role"] != "system" {
 		return ""
 	}
-	name, current := thermostatQuery(q)
-	// Inherit the question only across one completed read. The new target must
-	// be explicit and the value always comes from this turn's snapshot.
-	if follow := thermostatFollowup.FindStringSubmatch(norm(q)); follow != nil && len(msgs) >= 5 {
-		prev, answer := dict(msgs[len(msgs)-4]), dict(msgs[len(msgs)-3])
-		if prev["role"] != "user" || answer["role"] != "assistant" || len(list(answer["tool_calls"])) != 0 || messageText(answer["content"]) == "" {
-			return ""
-		}
-		prior, reading := thermostatQuery(messageText(prev["content"]))
-		if prior == "" || !uniqueClimate(inventory, prior) {
-			return ""
-		}
-		name, current = follow[1], reading
-	}
+	name, current := climateReference(msgs[:len(msgs)-2], inventory, q)
 	if name == "" || !uniqueClimate(inventory, name) {
 		return ""
 	}
@@ -115,9 +102,14 @@ func targetReport(req obj, q string, offered map[string]bool) string {
 	if t == nil || (t.Unit != "°F" && t.Unit != "°C") {
 		return missing
 	}
+	text := strings.ReplaceAll(norm(q), "’", "'")
+	follow := thermostatFollowup.MatchString(text) || sameReading.MatchString(text) || sameTarget.MatchString(text)
 	if current {
 		if t.Current == nil || t.Mode == "" || t.Mode == "unavailable" || t.Mode == "unknown" {
 			return ""
+		}
+		if follow {
+			return fmt.Sprintf("Current reading for %s: %g%s. Answer once in digits with its unit. Omit commentary.", name, *t.Current, t.Unit)
 		}
 		return fmt.Sprintf("Report the current temperature for %s in a short spoken sentence. Keep the value and unit exactly. Current reading: %g%s.", name, *t.Current, t.Unit)
 	}
@@ -137,6 +129,9 @@ func targetReport(req obj, q string, offered map[string]bool) string {
 		facts = "Thermostat is off. No active target."
 	default:
 		return missing
+	}
+	if follow {
+		return "Brief follow-up for " + name + ". State only these settings with labels and units. Under twelve words. " + facts
 	}
 	return "Report the " + name + " thermostat settings in one short spoken sentence. Include every supplied target with its label and unit. " + facts
 }

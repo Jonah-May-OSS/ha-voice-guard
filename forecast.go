@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"regexp"
 	"strings"
 )
@@ -18,19 +17,23 @@ func priorForecast(msgs []any) bool {
 	if len(msgs) < 7 {
 		return false
 	}
-	prev, call, result, answer := dict(msgs[len(msgs)-6]), dict(msgs[len(msgs)-5]), dict(msgs[len(msgs)-4]), dict(msgs[len(msgs)-3])
-	if prev["role"] != "user" || call["role"] != "assistant" || result["role"] != "tool" || answer["role"] != "assistant" || len(list(answer["tool_calls"])) != 0 || messageText(answer["content"]) == "" {
-		return false
+	history := msgs[:len(msgs)-2]
+	for depth := 0; depth < memoryDepth; depth++ {
+		p, ok := previousLookup(history)
+		if !ok || p.tool != forecastTool || len(p.args) != 1 {
+			return false
+		}
+		text := norm(p.question)
+		if m := forecastRequest.FindStringSubmatch(text); m != nil {
+			return p.args["range"] == m[1]
+		}
+		m := forecastFollowup.FindStringSubmatch(text)
+		if m == nil || p.args["range"] != m[1] {
+			return false
+		}
+		history = history[:len(history)-4]
 	}
-	m := forecastRequest.FindStringSubmatch(norm(messageText(prev["content"])))
-	calls := list(call["tool_calls"])
-	if m == nil || len(calls) != 1 {
-		return false
-	}
-	c := dict(calls[0])
-	f := dict(c["function"])
-	var args obj
-	return str(c["id"]) != "" && c["id"] == result["tool_call_id"] && f["name"] == forecastTool && json.Unmarshal([]byte(str(f["arguments"])), &args) == nil && len(args) == 1 && args["range"] == m[1]
+	return false
 }
 
 func resolveForecast(req obj, q string, offered map[string]bool) (obj, string) {

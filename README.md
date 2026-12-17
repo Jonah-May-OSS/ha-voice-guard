@@ -82,6 +82,21 @@ for new 502s and 504s. The readiness check alone does not exercise that path.
 The included `personality.txt` is embedded at build time. Rebuild after
 editing it. Short task-specific instructions also live in `speech.go`.
 
+## Conversation history
+
+The guard uses only the history HA includes in the current request. It does
+not keep a transcript, share memory across devices or require a database.
+Enable recent conversation history in the agent and keep complete tool
+rounds. Up to four recent turns can link local forecast days or named
+thermostat reads. Temperatures always come from the current HA snapshot.
+
+After asking whether a specific light is on, a user can ask to dim it or
+turn it off. This shortcut requires the immediately preceding user question,
+a matching single live-context lookup, a result confirming the same light,
+and an unambiguous entry in the current inventory. Ambiguous pronoun requests
+handled by this shortcut prompt for clarification. Test against your own
+agent's inventory and tool-result format before enabling controls.
+
 ## Local forecasts
 
 If the agent offers `get_weather_forecast` with a required `range` enum,
