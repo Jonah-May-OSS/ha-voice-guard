@@ -147,3 +147,7 @@ the baseline and candidate on the same upstream. Count repeated first two
 words after normalizing case and punctuation, and count identical replies
 separately. Review facts, tone and topic relevance alongside median and p95
 latency. Check tool arguments independently with the isolated corpus.
+
+## Completed projects in conversation
+
+A short statement such as “I made a calendar” can describe an accomplishment even when it mentions a tool keyword. The guard routes selected single-clause reports through conversational speech without offering tools. Mixed requests and explicit commands still go through the normal intent checks. The model writes the reply.
