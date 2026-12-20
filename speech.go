@@ -14,6 +14,11 @@ var comic = regexp.MustCompile(`\b(jokes?|roast me|insult me|make me laugh|somet
 var literalGreeting = regexp.MustCompile(`^(?:(?:can|could|would) you )?(?:please )?say (?:hello|good morning|good evening)(?: to me)?$`)
 var standalone = regexp.MustCompile(`^(?:i |i'm |iâ€™ve |i've |iâ€™m |my |tell me about |is (?:a|an|the) |why (?:do|does|is|are) |how (?:do i|many|far|much) |who are you|what (?:is|are) |what's |do you |are you |can you |hello|hi\b|good morning|thank you|please say |say )`)
 var taskWords = regexp.MustCompile(`\b(?:on|off|locked|unlocked|closed|running|active|available|weather|wind|temperature|humidity|precipitation|snowing|raining|sunrise|sunset|cold|hot|forecast|umbrella|rain|sunny|snow|outside|today|tomorrow|tonight|currently|current|time|date|news|search|look up|lights?|lamps?|thermostat|degrees|sensors?|window|camera|events?|meetings?|appointments?|tasks?|bright|warm|cool|power|doors?|lock|unlock|blinds?|curtains?|battery|outlets?|volume|tv|media|vacuum|schedule|radio|speakers?|bed|car charger|house|room|garage|timers?|list|shopping|remind|music|message|alarm|turn|pause|play|open|stop|dim|set|start|broadcast|announce|call|send|check|calendar|home|kitchen|bedroom|device|switch|fan|convert|tablespoons?|teaspoons?|cups?|ounces?|pounds?|milliliters?|kilograms?|history|local|nearest|traffic|price|cost|online|internet|wikipedia|youtube)\b`)
+
+// Narrow single-clause reports. Do not absorb a second request.
+var artifact = regexp.MustCompile(` (?:machine|box|model|replica|sculpture|painting)$`)
+var creation = regexp.MustCompile("^(?:i made|i built|i invented|i finished) (?:a|an|my) [a-z-]+(?: [a-z-]+){0,3}$")
+var followup = regexp.MustCompile(`\b(?:turn|switch|dim|set|open|close|start|stop|broadcast|announce|call|send|play|pause|lock|unlock|and|now|then|also|please|can|could|would|will|what|where|when|why|how|is|does|did|get|give|tell|show|add|read|check|delete|remove|cancel|change|schedule|find|create|run|activate|disable|enable|next|today|tomorrow|remind|log|for)\b`)
 var resultError = regexp.MustCompile(`(?i)\b(error|unavailable|unsuccessful|could not|unable to)\b|"failed"\s*:\s*\[\s*[^\s\]]`)
 
 func speechContext(req obj, q, constraint string) (string, string) {
@@ -72,7 +77,7 @@ func speechContext(req obj, q, constraint string) (string, string) {
 	if distress.MatchString(t) && !taskWords.MatchString(strings.TrimSuffix(strings.TrimSuffix(t, " today"), " tonight")) {
 		return comfort, q
 	}
-	if !taskWords.MatchString(t) {
+	if !taskWords.MatchString(t) || ((group(q) == "banter" || artifact.MatchString(t)) && creation.MatchString(t) && !followup.MatchString(t)) {
 		if comic.MatchString(t) {
 			return comedy, q
 		}
